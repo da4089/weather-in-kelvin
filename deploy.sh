@@ -15,7 +15,7 @@ UNIT=/etc/systemd/system/weatherinkelvin.service
 NGINX_CONF=/etc/nginx/sites-available/weatherinkelvin-com.nginx
 STAGE=/root/deploy-weatherinkelvin
 
-APP_FILES="app.py requirements.txt search.svg site.css site.html site.js"
+APP_FILES="app.py requirements.txt favicon.svg site.css site.html site.js"
 
 # shellcheck disable=SC2029  # STAGE is meant to expand locally
 ssh root@$WEBHOST "mkdir -p -m 700 $STAGE"

@@ -1,25 +1,100 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#101216">
     <title>Weather in Kelvin</title>
-    <script src="site.js"></script>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="site.css">
+    <script src="site.js" defer></script>
   </head>
 
-  <body onload="init()">
-    <div class="header-div">
-      <div class="form-div">
-        <button class="go-button" onclick="lookup()">
-          <img class="search-button" alt="Search" src="search.svg">
-        </button>
-        <span>
-          <input id="city-input" class="city-input" type="text" placeholder="City ..." autofocus />
-        </span>
+  <body>
+    <header>
+      <div class="wrap">
+        <h1 class="brand">
+          <img src="favicon.svg" alt="">
+          Weather in Kelvin
+        </h1>
+        <form id="search" class="search" role="search">
+          <label for="city-input" class="visually-hidden">City</label>
+          <input id="city-input" type="search" placeholder="Search for a city"
+                 autocomplete="off" enterkeyhint="search" autofocus>
+          <button type="submit" aria-label="Search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                 stroke-linecap="round" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/>
+            </svg>
+          </button>
+        </form>
       </div>
-    </div>
-    <div id='weather-div' class='weather-div'></div>
-    <div class="footer">
-      Copyright &copy; 2022, Mags Industries
-    </div>
+    </header>
+
+    <main>
+      <div class="wrap" aria-live="polite">
+
+        <!-- First visit -->
+        <section id="empty" class="card message empty">
+          <h2>Search for a city to see its weather in kelvin</h2>
+          <p>Water freezes at 273.15&nbsp;K and boils at 373.15&nbsp;K.</p>
+          <div class="examples">
+            <button type="button" class="chip">Toowoomba</button>
+            <button type="button" class="chip">London</button>
+            <button type="button" class="chip">Toronto</button>
+            <button type="button" class="chip">Swansea</button>
+          </div>
+        </section>
+
+        <!-- Searching -->
+        <section id="loading" class="result" aria-label="Searching" aria-busy="true" hidden>
+          <div class="card now">
+            <div class="skeleton sk-place"></div>
+            <div class="skeleton sk-desc"></div>
+            <div class="skeleton sk-temp"></div>
+            <div class="skeleton sk-bar"></div>
+          </div>
+          <div class="stats">
+            <div class="stat"><div class="skeleton sk-stat"></div></div>
+            <div class="stat"><div class="skeleton sk-stat"></div></div>
+            <div class="stat"><div class="skeleton sk-stat"></div></div>
+            <div class="stat"><div class="skeleton sk-stat"></div></div>
+          </div>
+        </section>
+
+        <!-- Result -->
+        <section id="result" class="result" aria-label="Current weather" hidden>
+          <article class="card now">
+            <h2 class="place"><span data-field="name"></span><span class="country" data-field="country"></span></h2>
+            <p class="desc" data-field="desc"></p>
+            <p class="temp"><span data-field="temp"></span><span class="unit">K</span></p>
+            <p class="feels">Feels like <span data-field="feels"></span>&nbsp;K</p>
+            <div class="range" id="range">
+              <div class="labels">
+                <span>Min <span data-field="min"></span>&nbsp;K</span>
+                <span>Max <span data-field="max"></span>&nbsp;K</span>
+              </div>
+              <div class="bar"><span class="marker" id="range-marker"></span></div>
+            </div>
+          </article>
+          <dl class="stats">
+            <div class="stat"><dt>Humidity</dt><dd><span data-field="humidity"></span><small>%</small></dd></div>
+            <div class="stat"><dt>Pressure</dt><dd><span data-field="pressure"></span><small>hPa</small></dd></div>
+            <div class="stat"><dt>Wind</dt><dd><span data-field="wind"></span><small>m/s</small></dd></div>
+            <div class="stat"><dt>Cloud cover</dt><dd><span data-field="clouds"></span><small>%</small></dd></div>
+          </dl>
+        </section>
+
+        <!-- Not found / rate limited / unavailable -->
+        <section id="message" class="card message" hidden>
+          <h2 id="message-title"></h2>
+          <p id="message-text"></p>
+        </section>
+
+      </div>
+    </main>
+
+    <footer>Copyright &copy; 2022&ndash;2026, Mags Industries</footer>
   </body>
 </html>

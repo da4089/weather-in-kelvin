@@ -1,11 +1,11 @@
-# Copyright (C) 2022, David Arnold
+# Copyright (C) 2022-2026, Mags Industries
 
 import os
 import threading
 import time
 from collections import OrderedDict, deque
 
-from bottle import Bottle, response, run, static_file
+from bottle import Bottle, abort, response, run, static_file
 import requests
 
 
@@ -32,6 +32,10 @@ _lock = threading.Lock()
 _cache = OrderedDict()  # key -> (expiry time, HTTP status, data)
 _upstream_calls = deque()
 
+# Files served as-is.  Keep in step with the nginx allowlist in
+# etc/weatherinkelvin-com.nginx and APP_FILES in deploy.sh (a test checks).
+STATIC_FILES = {'site.html', 'site.js', 'site.css', 'favicon.svg'}
+
 application = app = Bottle()
 
 
@@ -40,19 +44,11 @@ def home():
     return static_file('site.html', '')
 
 
-@app.route('/site.js')
-def get_js():
-    return static_file('site.js', '')
-
-
-@app.route('/site.css')
-def get_css():
-    return static_file('site.css', '')
-
-
-@app.route('/search.svg')
-def get_search_icon():
-    return static_file('search.svg', '')
+@app.route('/<name>')
+def get_static(name: str):
+    if name not in STATIC_FILES:
+        abort(404)
+    return static_file(name, '')
 
 
 def round_temp(container: dict, name: str):

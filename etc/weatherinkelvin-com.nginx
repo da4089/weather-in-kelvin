@@ -44,7 +44,7 @@ server {
         # Only these files are served directly.  Everything else in the
         # site home (app.py, venv/, ...) must never be served, so all other
         # requests go to the app.
-        location ~ ^/(site\.html|site\.js|site\.css|search\.svg)$ {
+        location ~ ^/(site\.html|site\.js|site\.css|favicon\.svg)$ {
                 try_files $uri =404;
         }
 
