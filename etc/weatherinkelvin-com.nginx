@@ -1,0 +1,33 @@
+server {
+       listen           80;
+       listen           [::]:80;
+       server_name      weatherinkelvin.com www.weatherinkelvin.com;
+       return           301 https://$server_name$request_uri;
+}
+
+upstream _weatherinkelvin{
+	server unix:/run/uwsgi/app/weatherinkelvin/socket;
+}
+
+server {
+        listen 443 ssl;
+        listen [::]:443 ssl;
+
+        server_name      weatherinkelvin.com www.weatherinkelvin.com;
+
+        ssl_certificate /etc/letsencrypt/live/weatherinkelvin.com/fullchain.pem;
+        ssl_certificate_key /etc/letsencrypt/live/weatherinkelvin.com/privkey.pem;
+        add_header Strict-Transport-Security "max-age=31536000" always;
+
+        root /var/www/weatherinkelvin-com;
+
+        location / {
+                try_files $uri @uwsgi;
+        }
+
+        location @uwsgi {
+		include uwsgi_params;
+		uwsgi_pass _weatherinkelvin;
+	}
+}
+
