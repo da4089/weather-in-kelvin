@@ -1,11 +1,18 @@
 # Copyright (C) 2022, David Arnold
 
+import os
+
 from bottle import Bottle, response, run, static_file
 import requests
 
 
-GEO_API = 'https://api.openweathermap.org/data/2.5/weather?q=%s&appid=%s'
-API_KEY = 'ceae1539b53e488c4113057e21b04014'
+WEATHER_API = 'https://api.openweathermap.org/data/2.5/weather'
+
+# Set in the environment, never in this file.  Fails at startup if missing.
+API_KEY = os.environ['OWM_API_KEY']
+
+# Seconds to wait for OpenWeatherMap before giving up.
+API_TIMEOUT = 10
 
 application = app = Bottle()
 
@@ -48,7 +55,14 @@ def round_temp(container: dict, name: str):
 def get_weather(place: str):
 
     # Try to find weather for the supplied place.
-    weather = requests.get(GEO_API % (place, API_KEY))
+    try:
+        weather = requests.get(WEATHER_API,
+                               params={'q': place, 'appid': API_KEY},
+                               timeout=API_TIMEOUT)
+    except requests.RequestException as e:
+        print(f'ERROR: request failed fetching data for "{place}": {e.__class__.__name__}')
+        response.status = 502
+        return
 
     if weather.status_code != 200:
         print(f'ERROR: status {weather.status_code} fetching data for "{place}"')

@@ -1,0 +1,26 @@
+# systemd unit for weatherinkelvin.com
+# Install as /etc/systemd/system/weatherinkelvin.service
+
+[Unit]
+Description=Weather in Kelvin (gunicorn)
+After=network.target
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/weatherinkelvin-com
+EnvironmentFile=/etc/weatherinkelvin/env
+RuntimeDirectory=weatherinkelvin
+ExecStart=/var/www/weatherinkelvin-com/venv/bin/gunicorn \
+    --workers 3 \
+    --timeout 30 \
+    --bind unix:/run/weatherinkelvin/gunicorn.sock \
+    --access-logfile - \
+    app:application
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
