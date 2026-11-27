@@ -18,6 +18,13 @@ from wsgiref.simple_server import WSGIRequestHandler, WSGIServer, make_server
 import pytest
 
 from conftest import FakeReply, app_module, sample_weather
+from test_nginx import csp_header
+
+# The production CSP, minus frame-ancestors (the harness frames the site),
+# plus a report-uri so Firefox tells the test about every violation.
+TEST_CSP = '; '.join(
+    [d.strip() for d in csp_header().split(';') if not d.strip().startswith('frame-ancestors')]
+    + ['report-uri /csp-report'])
 
 FIREFOX = shutil.which('firefox')
 pytestmark = pytest.mark.skipif(not FIREFOX, reason='needs Firefox for the browser test')
@@ -92,6 +99,7 @@ document.getElementById('f').addEventListener('load', async (e) => {
   } catch (err) {
     results.error = String(err);
   }
+  await sleep(300);   // let any CSP violation reports arrive first
   await fetch('/report', { method: 'POST', body: JSON.stringify(results) });
 });
 </script></body></html>'''
@@ -140,6 +148,7 @@ def report(tmp_path_factory):
     app_module._upstream_calls.clear()
 
     done = threading.Event()
+    csp_reports = []
     received = {}
 
     def wrapper(environ, start_response):
@@ -157,7 +166,15 @@ def report(tmp_path_factory):
             done.wait(30)
             start_response('204 No Content', [])
             return [b'']
-        return app_module.application(environ, start_response)
+        if path == '/csp-report':
+            size = int(environ.get('CONTENT_LENGTH') or 0)
+            csp_reports.append(environ['wsgi.input'].read(size).decode())
+            start_response('204 No Content', [])
+            return [b'']
+
+        def with_csp(status, headers, exc_info=None):
+            return start_response(status, headers + [('Content-Security-Policy', TEST_CSP)], exc_info)
+        return app_module.application(environ, with_csp)
 
     server = make_server('127.0.0.1', 0, wrapper,
                          server_class=_ThreadingServer, handler_class=_QuietHandler)
@@ -177,7 +194,12 @@ def report(tmp_path_factory):
 
     assert done.is_set(), 'harness never reported back'
     received['owm_calls'] = owm_calls
+    received['csp_reports'] = csp_reports
     return received
+
+
+def test_page_works_under_production_csp(report):
+    assert report['csp_reports'] == []
 
 
 def test_harness_ran_without_errors(report):
