@@ -48,6 +48,13 @@ server {
                 try_files $uri =404;
         }
 
+        # Let's Encrypt renewal (certbot --webroot) puts challenge files
+        # here.  ^~ so no regex location can take these requests instead.
+        location ^~ /.well-known/acme-challenge/ {
+                default_type text/plain;
+                try_files $uri =404;
+        }
+
         location /weather/ {
                 limit_req zone=weatherinkelvin burst=10 nodelay;
                 limit_req_status 429;
