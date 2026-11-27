@@ -15,7 +15,9 @@ ExecStart=/var/www/weatherinkelvin-com/venv/bin/gunicorn \
     --workers 3 \
     --timeout 30 \
     --bind unix:/run/weatherinkelvin/gunicorn.sock \
+    --no-control-socket \
     --access-logfile - \
+    --access-logformat '%%({x-forwarded-for}i)s %%(l)s %%(u)s %%(t)s "%%(r)s" %%(s)s %%(b)s "%%(f)s" "%%(a)s"' \
     app:application
 Restart=on-failure
 NoNewPrivileges=true

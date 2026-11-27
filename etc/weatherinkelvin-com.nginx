@@ -1,3 +1,7 @@
+# Per-client limit on weather lookups: 20/minute, with bursts of up to 10
+# extra.  The zone name must be unique across all sites on this server.
+limit_req_zone $binary_remote_addr zone=weatherinkelvin:1m rate=20r/m;
+
 server {
        listen           80;
        listen           [::]:80;
@@ -31,6 +35,12 @@ server {
 
         root /var/www/weatherinkelvin-com;
 
+        # Used by both proxied locations below.
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 35s;
+
         # Only these files are served directly.  Everything else in the
         # site home (app.py, venv/, ...) must never be served, so all other
         # requests go to the app.
@@ -38,11 +48,13 @@ server {
                 try_files $uri =404;
         }
 
+        location /weather/ {
+                limit_req zone=weatherinkelvin burst=10 nodelay;
+                limit_req_status 429;
+                proxy_pass http://unix:/run/weatherinkelvin/gunicorn.sock;
+        }
+
         location / {
                 proxy_pass http://unix:/run/weatherinkelvin/gunicorn.sock;
-                proxy_set_header Host $host;
-                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-                proxy_set_header X-Forwarded-Proto $scheme;
-                proxy_read_timeout 35s;
         }
 }

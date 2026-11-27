@@ -1,42 +1,67 @@
 
+// Add a <div class="cls">text</div> to parent.  Uses textContent, so
+// nothing from the API or the user is ever interpreted as HTML.
+addLine = function(parent, cls, text) {
+    const line = document.createElement('div');
+    line.className = cls;
+    line.textContent = text;
+    parent.appendChild(line);
+}
+
+showMessage = function(cls, text) {
+    const div = document.getElementById('weather-div');
+    div.replaceChildren();
+    addLine(div, cls, text);
+}
+
 update = function(data) {
 
-    let div = document.getElementById('weather-div');
-    div.innerHTML = `\
-      <div class="left-div"> \
-        <div class="weather-city"> ${data.name}</div> \
-        <div class="weather-text">${data.weather[0].description}</div> \
-        <div class="weather-cur-temp">${data.main.temp} K</div> \
-        <div class="weather-feels-like">Feels like ${data.main.feels_like} K</div> \
-      </div> \
-      <div class="right-div"> \
-        <div class="weather-min-temp">Minimum temperature ${data.main.temp_min} K</div> \
-        <div class="weather-max-temp">Maximum temperature ${data.main.temp_max} K</div> \
-        <div class="weather-humidity">Humidity ${data.main.humidity} %</div> \
-        <div class="weather-pressure">Barometric pressure ${data.main.pressure} hPa</div> \
-      </div> \
-      `;
+    const left = document.createElement('div');
+    left.className = 'left-div';
+    addLine(left, 'weather-city', data.name);
+    addLine(left, 'weather-text', data.weather?.[0]?.description ?? '');
+    addLine(left, 'weather-cur-temp', `${data.main.temp} K`);
+    addLine(left, 'weather-feels-like', `Feels like ${data.main.feels_like} K`);
+
+    const right = document.createElement('div');
+    right.className = 'right-div';
+    addLine(right, 'weather-min-temp', `Minimum temperature ${data.main.temp_min} K`);
+    addLine(right, 'weather-max-temp', `Maximum temperature ${data.main.temp_max} K`);
+    addLine(right, 'weather-humidity', `Humidity ${data.main.humidity} %`);
+    addLine(right, 'weather-pressure', `Barometric pressure ${data.main.pressure} hPa`);
+
+    document.getElementById('weather-div').replaceChildren(left, right);
 }
 
 lookup = function() {
-    // Show waiting spinner.
-    let div = document.getElementById('weather-div');
-    div.innerHTML = `<div class="waiting">Searching ...</div>`;
+    // Show waiting message.
+    showMessage('waiting', 'Searching ...');
 
     // First dig the location out of the input widget.
-    const input = document.getElementById('city-input');
+    const place = document.getElementById('city-input').value;
 
-    // Request weather data.
-    fetch('/weather/' + input.value)
+    // Request weather data.  Encode the place so '/', '?', '#' and '%'
+    // are sent as part of the name.
+    fetch('/weather/' + encodeURIComponent(place))
         .then((response) => {
             if (!response.ok) {
-                throw new Error(`HTTP error: ${response.status}`);
+                const err = new Error(`HTTP error: ${response.status}`);
+                err.status = response.status;
+                throw err;
             }
             return response.json();
         })
         .then((json) => update(json))
         .catch((err) => {
-            div.innerHTML = `<div class="error">Error: unable to find weather for location '${input.value}'</div>`;
+            let message;
+            if (err.status === 404) {
+                message = `Error: unable to find weather for location '${place}'`;
+            } else if (err.status === 429 || err.status === 503) {
+                message = 'Too many requests: please try again in a minute';
+            } else {
+                message = 'Error: the weather service is unavailable, please try again later';
+            }
+            showMessage('error', message);
             console.error(`Fetch problem: ${err.message}`);
         });
 }
