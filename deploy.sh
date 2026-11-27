@@ -22,9 +22,18 @@ ssh root@$WEBHOST "mkdir -p -m 700 $STAGE"
 # shellcheck disable=SC2086  # APP_FILES is a list of words
 scp -p $APP_FILES etc/weatherinkelvin.service etc/weatherinkelvin-com.nginx root@$WEBHOST:$STAGE/
 
-ssh root@$WEBHOST bash -s -- "$SITEHOME" "$STAGE" "$UNIT" "$NGINX_CONF" "$APP_FILES" <<'EOF'
+# ssh joins its arguments into one command line that the server's shell
+# splits again, so a single argument containing spaces arrives as several.
+# Pass each app file as its own argument instead (no names contain spaces).
+# shellcheck disable=SC2086  # APP_FILES is a list of words
+ssh root@$WEBHOST bash -s -- "$SITEHOME" "$STAGE" "$UNIT" "$NGINX_CONF" $APP_FILES <<'EOF'
 set -euo pipefail
-sitehome=$1 stage=$2 unit=$3 nginx_conf=$4 app_files=$5
+sitehome=$1 stage=$2 unit=$3 nginx_conf=$4
+shift 4
+if [ $# -eq 0 ]; then
+    echo "ERROR: no app files given" >&2
+    exit 1
+fi
 
 echo "== Checking systemd unit"
 if ! systemd-analyze verify "$stage/weatherinkelvin.service"; then
@@ -39,9 +48,10 @@ if ! "$sitehome/venv/bin/pip" install --quiet -r "$stage/requirements.txt"; then
 fi
 
 echo "== Installing app and unit"
-for f in $app_files; do
+for f in "$@"; do
     cp -p "$stage/$f" "$sitehome/$f"
 done
+echo "Installed: $*"
 cp -p "$stage/weatherinkelvin.service" "$unit"
 systemctl daemon-reload
 
